@@ -1,0 +1,56 @@
+services:
+
+  # ── MQTT broker ─────────────────────────────────────────────────────────────
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: furbo-mqtt
+    volumes:
+      - ./docker/mosquitto.conf:/mosquitto/config/mosquitto.conf
+    ports:
+      - "1883:1883"   # MQTT TCP
+      - "9001:9001"   # MQTT WebSocket (browser frontend)
+    restart: unless-stopped
+
+  # ── FURBO application ────────────────────────────────────────────────────────
+  furbo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: furbo-app
+    depends_on:
+      - mqtt
+    environment:
+      # X11 forwarding — set DISPLAY on the host before running (see xserver.ps1)
+      - DISPLAY=${DISPLAY:-host.docker.internal:0.0}
+      - QT_X11_NO_MITSHM=1
+      # MQTT settings — point to the sibling broker container
+      - MQTT_BROKER_HOST=mqtt
+      - MQTT_BROKER_PORT=1883
+      - MQTT_BROKER_WS_PORT=9001
+    volumes:
+      # Source code (editable from the host)
+      - ./FurboRunner:/furbo/FurboRunner
+      - ./FurboBuilder:/furbo/FurboBuilder
+      - ./FurboFrontend:/furbo/FurboFrontend
+      - ./FurboLibrary:/furbo/FurboLibrary
+      - ./config:/furbo/config
+      - ./cabal.project:/furbo/cabal.project
+      - ./complete.py:/furbo/complete.py
+      # CoppeliaSim scenes and assets — persists on the host
+      - ./coppeliasimAssets:/furbo/coppeliasimAssets
+      # X11 socket — required for CoppeliaSim on Linux (no-op on Windows Docker Desktop)
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      # Persistent cabal store — avoids re-downloading packages on every rebuild
+      - cabal-store:/root/.cabal/store
+      - cabal-packages:/root/.cabal/packages
+    ports:
+      - "5000:5000"   # Flask frontend
+    tty: true
+    stdin_open: true
+    # extra_hosts allows host.docker.internal to resolve on Linux as well
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  cabal-store:
+  cabal-packages:

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FURBO</title>
+    <link rel="icon" type="image/png" href="/static/rfr_logo.png">
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+          integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+          crossorigin="anonymous" referrerpolicy="no-referrer"/>
+</head>
+<body>
+<div class="container">
+
+    <!-- ── Header ── -->
+    <div class="header">
+        <img src="/static/rfr_logo.png" alt="FURBO Logo" class="header-logo">
+        <div class="header-content">
+            <h1>FURBO — Functional Reactive Robotics</h1>
+        </div>
+        <img src="/static/rfr_logo.png" alt="FURBO Logo" class="header-logo">
+    </div>
+
+    <!-- ── Button bar ── -->
+    <div class="buttons-container">
+        <div class="button-row">
+            <button class="btn btn-process" id="run-btn"        onclick="startProcess('runner')">Run</button>
+            <button class="btn btn-process" id="build-btn"      onclick="startProcess('builder')">Build</button>
+            <button class="btn btn-process" id="simulation-btn" onclick="startProcess('simulation')">Simulation</button>
+            <label for="max-time-input" class="max-time-label">Max time (s):</label>
+            <input type="number" id="max-time-input" value="10" min="1" step="1" class="max-time-input">
+            <button class="btn btn-clear"                        onclick="clearAll()">Clear</button>
+            <button class="btn btn-quit"                         onclick="quitAll()">Quit</button>
+        </div>
+        <div class="button-row-right">
+            <button class="btn btn-import" id="import-btn" title="Import Project" onclick="importProject()">
+                <i class="fa-solid fa-file-import"></i>
+            </button>
+            <button class="btn btn-export" id="export-btn" title="Export Project" onclick="exportProject()">
+                <i class="fa-solid fa-file-export"></i>
+            </button>
+            <button class="btn btn-python" title="Change simulation script path" onclick="changePythonPath()">
+                <i class="fa-brands fa-python"></i>
+            </button>
+            <form target="_blank" action="https://app.diagrams.net/?src=about" class="drawio-form">
+                <button class="btn drawio-logo" type="submit" title="Open draw.io">
+                    <img src="/static/drawio_logo.png" alt="draw.io" class="drawio-logo-img">
+                </button>
+            </form>
+            <button class="btn btn-gear"   title="Open States folder" onclick="openFolder('states')">
+                <i class="fa-solid fa-file-pen"></i>
+            </button>
+            <button class="btn btn-upload" title="Open Config folder" onclick="openFolder('config')">
+                <i class="fa-solid fa-gear"></i>
+            </button>
+            <!-- Hidden file input for import -->
+            <input type="file" id="import-file-input" accept=".zip" class="hidden"
+                   onchange="handleImportFile(this)">
+        </div>
+    </div>
+
+    <!-- ── Python path (hidden until changed) ── -->
+    <div class="python-path-container" id="python-path-container" style="display:none">
+        <label for="python-path-input">Simulation Script Path:</label>
+        <input type="text" id="python-path-input" class="python-path-input"
+               placeholder="Path to simulation Python script"
+               value="complete.py">
+    </div>
+
+    <!-- ── Application tabs ── -->
+    <div class="tabs-container" id="tabs-container">
+        <div class="section-header section-header-pad">
+            <button id="tabs_hide_btn" class="show-hide-toggle" onclick="toggleSection('application-tabs','application-tab-buttons','tabs_hide_btn','tabs_show_btn')">
+                <i class="fa-solid fa-eye show-hide-hide-btn"></i>
+            </button>
+            <button id="tabs_show_btn" class="show-hide-toggle" style="display:none" onclick="toggleSection('application-tabs','application-tab-buttons','tabs_hide_btn','tabs_show_btn')">
+                <i class="fa-solid fa-eye-slash show-hide-show-btn"></i>
+            </button>
+            <h2 class="tabs-container-header section-title">Application Tabs</h2>
+        </div>
+        <div id="application-tabs" class="tab-content">
+            <div id="tab-runner"     class="tab-pane active">
+                <div class="display-area" id="display-runner">Press Run to start FurboRunner…</div>
+            </div>
+            <div id="tab-builder"    class="tab-pane">
+                <div class="display-area" id="display-builder">Press Build to start FurboBuilder…</div>
+            </div>
+            <div id="tab-simulation" class="tab-pane">
+                <div class="display-area" id="display-simulation">Press Simulation to start the simulation script…</div>
+            </div>
+        </div>
+        <div id="application-tab-buttons" class="tab-buttons">
+            <button class="tab-btn active" data-tab="tab-runner">FSM Runner</button>
+            <button class="tab-btn"        data-tab="tab-builder">Builder</button>
+            <button class="tab-btn"        data-tab="tab-simulation">Simulation</button>
+        </div>
+    </div>
+
+    <!-- ── Mermaid FSM live view ── -->
+    <div class="mermaid-section" id="mermaid-section">
+        <div class="section-header">
+            <button id="mermaid_hide_btn" class="show-hide-toggle" onclick="toggleElement('mermaid-container','mermaid_hide_btn','mermaid_show_btn')">
+                <i class="fa-solid fa-eye show-hide-hide-btn"></i>
+            </button>
+            <button id="mermaid_show_btn" class="show-hide-toggle" style="display:none" onclick="toggleElement('mermaid-container','mermaid_hide_btn','mermaid_show_btn')">
+                <i class="fa-solid fa-eye-slash show-hide-show-btn"></i>
+            </button>
+            <h2 class="section-title">FSM Live View</h2>
+        </div>
+        <div id="mermaid-container" class="fade-in">Loading…</div>
+    </div>
+
+    <!-- ── FSM Messages monitor ── -->
+    <div class="fsm-messages-section" id="fsm-messages-section">
+        <div class="section-header">
+            <button id="mqtt_hide_btn" class="show-hide-toggle" onclick="toggleElement('fsm-msg-body','mqtt_hide_btn','mqtt_show_btn')">
+                <i class="fa-solid fa-eye show-hide-hide-btn"></i>
+            </button>
+            <button id="mqtt_show_btn" class="show-hide-toggle" style="display:none" onclick="toggleElement('fsm-msg-body','mqtt_hide_btn','mqtt_show_btn')">
+                <i class="fa-solid fa-eye-slash show-hide-show-btn"></i>
+            </button>
+            <h2 class="section-title">FSM Messages Monitor</h2>
+        </div>
+        <div id="fsm-msg-body">
+            <div class="refresh-rate-container">
+                <label for="refresh-rate-input">Refresh Rate:</label>
+                <input type="number" id="refresh-rate-input" class="refresh-rate-input"
+                       value="20" min="1" max="10000" step="1">
+                <span class="refresh-rate-unit">ms</span>
+                <button class="clear-messages-btn" onclick="document.getElementById('fsm-messages-display').value=''">Clear</button>
+            </div>
+            <textarea id="fsm-messages-display" class="fsm-messages-display"
+                      readonly placeholder="Waiting for FSM messages on topic 'furbo/output'…"></textarea>
+        </div>
+    </div>
+
+</div><!-- /container -->
+
+<!-- ── External JS ── -->
+<script src="/static/mermaid-mqtt.js"></script>
+<script src="/static/fsm-messages.js"></script>
+
+<script>
+// ============================================================
+// Tab switching
+// ============================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(target).classList.add('active');
+    });
+});
+
+// ============================================================
+// Show/hide helpers
+// ============================================================
+function toggleSection(contentId, buttonsId, hideId, showId) {
+    const content  = document.getElementById(contentId);
+    const buttons  = document.getElementById(buttonsId);
+    const hideBtn  = document.getElementById(hideId);
+    const showBtn  = document.getElementById(showId);
+    const isHidden = content.style.display === 'none';
+    content.style.display  = isHidden ? '' : 'none';
+    if (buttons) buttons.style.display = isHidden ? '' : 'none';
+    hideBtn.style.display  = isHidden ? '' : 'none';
+    showBtn.style.display  = isHidden ? 'none' : '';
+}
+
+function toggleElement(contentId, hideId, showId) {
+    const el      = document.getElementById(contentId);
+    const hideBtn = document.getElementById(hideId);
+    const showBtn = document.getElementById(showId);
+    const isHidden = el.style.display === 'none';
+    el.style.display     = isHidden ? '' : 'none';
+    hideBtn.style.display = isHidden ? '' : 'none';
+    showBtn.style.display = isHidden ? 'none' : '';
+}
+
+// ============================================================
+// Python path
+// ============================================================
+(function () {
+    const KEY = 'furbo-python-path';
+    const input = document.getElementById('python-path-input');
+    const saved = localStorage.getItem(KEY);
+    if (saved) input.value = saved;
+    input.addEventListener('input', () => localStorage.setItem(KEY, input.value));
+})();
+
+function changePythonPath() {
+    const input = document.getElementById('python-path-input');
+    const container = document.getElementById('python-path-container');
+    const newVal = prompt('Simulation script path:', input.value);
+    if (newVal !== null) {
+        input.value = newVal;
+        localStorage.setItem('furbo-python-path', newVal);
+        container.style.display = '';
+    }
+}
+
+// ============================================================
+// SSE-based process output streaming
+// ============================================================
+const eventSources = {};
+
+function getDisplayEl(name) {
+    return document.getElementById('display-' + name);
+}
+
+// Classify a log line and return a CSS class name for coloring
+function classifyLine(line) {
+    const l = line;
+    if (l.startsWith('▶'))                              return 'log-start';
+    if (l.startsWith('✓') || l.startsWith('■'))        return 'log-done';
+    if (/error|exception|failed|fatal/i.test(l))       return 'log-error';
+    if (/warning|warn/i.test(l))                       return 'log-warn';
+    if (/STOPSIM|stopsim/i.test(l))                    return 'log-stopsim';
+    if (/STATE:/i.test(l))                             return 'log-state';
+    if (l.startsWith('[Simulation]'))                   return 'log-sim';
+    if (/connecting|connected|subscribed/i.test(l))    return 'log-info';
+    return 'log-default';
+}
+
+function startSSE(name) {
+    if (eventSources[name]) {
+        eventSources[name].close();
+    }
+    const es = new EventSource('/api/stream/' + name);
+    eventSources[name] = es;
+
+    es.onmessage = (e) => {
+        const line = JSON.parse(e.data);
+        if (line === '') return;   // heartbeat
+        const el = getDisplayEl(name);
+        if (!el) return;
+        // Clear placeholder text on first real line
+        if (el.dataset.hasContent !== 'true') {
+            el.innerHTML = '';
+            el.dataset.hasContent = 'true';
+        }
+        const div = document.createElement('div');
+        div.className = classifyLine(line);
+        div.textContent = line;
+        el.appendChild(div);
+        // Keep max 500 DOM children
+        while (el.children.length > 500) el.removeChild(el.firstChild);
+        el.scrollTop = el.scrollHeight;
+    };
+}
+
+// ============================================================
+// Process control
+// ============================================================
+function setButtonActive(id, active) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    if (active) {
+        btn.classList.add('active');
+    } else {
+        btn.classList.remove('active');
+    }
+}
+
+// Activate the tab for the process being started
+function activateTab(name) {
+    const tabMap = { runner: 'tab-runner', builder: 'tab-builder', simulation: 'tab-simulation' };
+    const tabId  = tabMap[name];
+    if (!tabId) return;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+    });
+    document.querySelectorAll('.tab-pane').forEach(p => {
+        p.classList.toggle('active', p.id === tabId);
+    });
+}
+
+function startProcess(name) {
+    const btnMap = {
+        runner     : 'run-btn',
+        builder    : 'build-btn',
+        simulation : 'simulation-btn',
+    };
+    setButtonActive(btnMap[name], true);
+    activateTab(name);
+
+    const scriptPath = document.getElementById('python-path-input').value;
+    const maxTime = parseFloat(document.getElementById('max-time-input').value) || 10;
+
+    fetch('/api/process/start', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ process: name, script_path: scriptPath, max_time: maxTime }),
+    })
+    .then(r => r.json())
+    .then(() => startSSE(name))
+    .catch(err => {
+        const el = getDisplayEl(name);
+        if (el) el.textContent = 'Error starting process: ' + err;
+    });
+}
+
+function stopProcess(name) {
+    fetch('/api/process/stop', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ process: name }),
+    });
+    const btnMap = { runner:'run-btn', builder:'build-btn', simulation:'simulation-btn' };
+    setButtonActive(btnMap[name], false);
+}
+
+function clearAll() {
+    ['runner','builder','simulation'].forEach(name => {
+        const el = getDisplayEl(name);
+        if (el) { el.innerHTML = ''; el.dataset.hasContent = 'false'; }
+    });
+    setButtonActive('run-btn',        false);
+    setButtonActive('build-btn',      false);
+    setButtonActive('simulation-btn', false);
+}
+
+function quitAll() {
+    fetch('/api/process/stop', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ process: 'all' }),
+    });
+    Object.values(eventSources).forEach(es => es.close());
+    setButtonActive('run-btn',        false);
+    setButtonActive('build-btn',      false);
+    setButtonActive('simulation-btn', false);
+}
+
+// ============================================================
+// Folder opening
+// ============================================================
+function openFolder(name) {
+    fetch('/api/folder/' + name).catch(() => {});
+}
+
+// ============================================================
+// Import / export
+// ============================================================
+function importProject() {
+    document.getElementById('import-file-input').click();
+}
+
+function handleImportFile(input) {
+    if (!input.files.length) return;
+    const file = input.files[0];
+    const formData = new FormData();
+    formData.append('file', file);
+
+    activateTab('builder');
+    const el = getDisplayEl('builder');
+    if (el) el.innerHTML = '<div>Importing ' + file.name + '…</div>';
+
+    fetch('/api/project/import', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(data => {
+        if (el) {
+            if (data.error) {
+                el.innerHTML = '<div style="color:red">Import failed: ' + data.error + '</div>';
+            } else {
+                el.innerHTML = '<div style="color:green">Import successful!</div>'
+                    + data.log.map(l => '<div>' + l + '</div>').join('');
+            }
+        }
+    })
+    .catch(err => { if (el) el.innerHTML = '<div style="color:red">Error: ' + err + '</div>'; });
+
+    // Reset input so the same file can be re-imported
+    input.value = '';
+}
+
+function exportProject() {
+    const name = prompt('Project name:', 'furbo_project');
+    if (name === null) return;
+
+    activateTab('builder');
+    const el = getDisplayEl('builder');
+    if (el) el.innerHTML = '<div>Exporting "' + name + '"…</div>';
+
+    fetch('/api/project/export', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ name }),
+    })
+    .then(r => {
+        if (!r.ok) return r.json().then(d => { throw new Error(d.error); });
+        return r.blob();
+    })
+    .then(blob => {
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href     = url;
+        a.download = name + '.zip';
+        a.click();
+        URL.revokeObjectURL(url);
+        if (el) el.innerHTML += '<div style="color:green">Saved as ' + name + '.zip</div>';
+    })
+    .catch(err => { if (el) el.innerHTML = '<div style="color:red">Export failed: ' + err + '</div>'; });
+}
+
+// ============================================================
+// Poll process status every 3 s to keep button states in sync
+// ============================================================
+setInterval(() => {
+    fetch('/api/process/status')
+    .then(r => r.json())
+    .then(data => {
+        const m = { runner:'run-btn', builder:'build-btn', simulation:'simulation-btn' };
+        for (const [name, info] of Object.entries(data)) {
+            setButtonActive(m[name], info.running);
+        }
+    })
+    .catch(() => {});
+}, 3000);
+</script>
+</body>
+</html>

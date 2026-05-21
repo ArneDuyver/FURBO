@@ -1,0 +1,32 @@
+cabal-version:      3.0
+name:               furbobuilder
+version:            0.1.0.0
+license:            Apache-2.0
+author:             ArneDuyver
+maintainer:         arne.duyvre@kuleuven.be
+build-type:         Simple
+
+executable furbobuilder
+    ghc-options:      -Wall
+    main-is:          Main.hs
+    other-modules:    FurboBuilder
+                    , Common
+                    , XmlParser
+                    , ConfigParser
+                    , StateBuilder
+                    , ControllerBuilder
+                    , OutputBuilder
+                    , GraphBuilder
+                    , CabalBuilder
+    hs-source-dirs:   src
+    build-depends:    base      >= 4.17 && < 4.21
+                    , aeson
+                    , bytestring
+                    , directory
+                    , filepath
+                    , mustache
+                    , text
+                    , vector
+                    , xml
+                    , yaml
+    default-language: Haskell2010

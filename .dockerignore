@@ -1,0 +1,45 @@
+# The Dockerfile only COPYs:
+#   docker/requirements-sim.txt
+#   docker/entrypoint.sh
+#   CoppeliaSim_Edu_*.tar.xz
+# Everything else is bind-mounted at runtime via docker-compose.yml.
+# Excluding it here keeps the build context small and fast.
+
+.git/
+dist-newstyle/
+
+# Source code — bind-mounted as volumes, not baked into the image
+FurboRunner/
+FurboBuilder/
+FurboFrontend/
+FurboLibrary/
+cabal.project
+complete.py
+config/
+
+# CoppeliaSim scenes — bind-mounted as a volume
+coppeliasimAssets/
+
+# Examples and docs — not needed inside the container
+examples/
+*.md
+README.md
+
+# Helper scripts — host-only
+xserver.ps1
+xserver.sh
+startcoppeliaindocker.ps1
+startcoppeliaindocker.sh
+docker-compose.yml
+
+# Secrets and local overrides
+secret.txt
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db

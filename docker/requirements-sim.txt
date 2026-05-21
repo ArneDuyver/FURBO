@@ -1,0 +1,12 @@
+# Dependencies for complete.py (CoppeliaSim simulation bridge)
+paho-mqtt>=1.6
+keyboard
+numpy
+pyzmq
+cbor2
+msgpack
+coppeliasim-zmqremoteapi-client
+
+# Dependencies for FurboFrontend (Flask app)
+flask>=3.0
+pyyaml>=6.0

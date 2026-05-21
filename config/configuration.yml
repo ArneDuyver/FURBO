@@ -1,0 +1,45 @@
+# FURBO configuration — loaded by Furbo.Config at startup.
+# simulation: true  → DTime is computed from the simulationTime MQTT topic (ms).
+# simulation: false → DTime is computed from the wall clock.
+simulation: true
+
+# MQTT broker settings.
+# Override any field with env vars: MQTT_BROKER_HOST, MQTT_BROKER_PORT, MQTT_BROKER_WS_PORT
+mqtt:
+  broker: localhost
+  port: 1883
+  ws_port: 9001
+
+# Controllers list.
+# Each entry declares an MQTT input controller.
+# The runner subscribes to furbo/input/<name>.
+# critical: true  → runner waits for at least one message before starting the FSM.
+# critical: false → runner starts even if this controller has never published.
+controllers:
+  - name: turtlebot
+    critical: true
+    inputs:
+      - sensorFrontOne:         double
+      - sensorFrontTwo:         double
+      - sensorBackRight:        double
+      - sensorFrontRight:       double
+      - sensorBackLeft:         double
+      - sensorFrontLeft:        double
+      - sensorFrontOneDetect:   integer
+      - sensorFrontTwoDetect:   integer
+      - sensorBackRightDetect:  integer
+      - sensorFrontRightDetect: integer
+      - sensorBackLeftDetect:   integer
+      - sensorFrontLeftDetect:  integer
+      - xCoor: double
+      - yCoor: double
+      - zRot:  double
+    outputs:
+      - motorLeft:  double
+      - motorRight: double
+  - name: target
+    critical: true
+    inputs:
+      - xCoorTarget: double
+      - yCoorTarget: double
+      - width:       double
